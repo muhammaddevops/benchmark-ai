@@ -165,8 +165,8 @@ def _bars(rows: list[dict[str, Any]], key: str, unit: str, lo: float, hi: float,
         if v is not None:
             frac = max(0.0, min(1.0, (v - lo) / (hi - lo)))
             out.append(f'<rect x="{w_label}" y="{y + 4}" width="{max(2, frac * w_bar):.1f}" height="18" class="bar" rx="3">'
-                       f'<title>{e(r["label"])}: {v:.{nd}f}{unit}</title></rect>')
-            out.append(f'<text x="{w_label + max(2, frac * w_bar) + 8:.1f}" y="{y + 18}" class="val">{v:.{nd}f}{unit}</text>')
+                       f'<title>{e(r["label"])}: {_num(v, unit, nd)}</title></rect>')
+            out.append(f'<text x="{w_label + max(2, frac * w_bar) + 8:.1f}" y="{y + 18}" class="val">{_num(v, unit, nd)}</text>')
         else:
             out.append(f'<text x="{w_label + 8}" y="{y + 18}" class="val">no data</text>')
     out.append(f'<text x="{w_label}" y="{h - 4}" class="axis">{e(better)}</text></svg>')
@@ -261,7 +261,7 @@ def build(stacks: list[str], since: str | None = None, title: str | None = None,
     mute = [r for r in ranked if (r.get("unanswered") or 0) >= 20]
     if mute:
         findings.append("Left callers waiting: " + ", ".join(
-            f"<strong>{e(r['label'])}</strong> never answered {r['unanswered']}% of turns within 12 s" for r in mute) + ".")
+            f"<strong>{e(r['label'])}</strong> left {r['unanswered']}% of turns unanswered within 12 s" for r in mute) + ".")
     slow = [r for r in ranked if r.get("p50") is not None and r["p50"] >= 3.0]
     if slow:
         findings.append(("All " if len(slow) == len(ranked) else f"{len(slow)} of ") + f"{len(ranked)} systems took 3 s or more to answer at the median, which callers "

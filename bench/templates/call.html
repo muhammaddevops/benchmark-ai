@@ -200,7 +200,7 @@
     // one layout unit: 1px on a 1920-wide landscape frame; bigger relative units on square and vertical posts
     const base = { landscape: 1920, square: 1080 / 0.78, vertical: 1080 / 1.0 }[format] || 1920;
     document.documentElement.style.setProperty('--u', (window.innerWidth / base) + 'px');
-    $('provider').textContent = D.provider;
+    $('provider').textContent = D.title || D.provider;
     $('agentName').textContent = D.agent_label || D.provider;
     $('agentInitial').textContent = (D.provider || 'A').trim()[0].toUpperCase();
     $('agentSub').textContent = D.agent_sub || 'System under test';

@@ -1,0 +1,16 @@
+# Falcon-H1R 7B (UAE, TII; reasoning model, 2026) as the brain, everything else identical to the all-local baseline
+# (Whisper turbo STT + macOS voices on this Mac). Pull once: ollama pull hf.co/tiiuae/Falcon-H1R-7B-GGUF:Q4_K_M
+name: Whisper turbo (local) · Falcon-H1R 7B (local) · macOS voices
+display: Falcon-H1R 7B · UAE (reasoning)
+display_sub: Falcon-H1R 7B on a Mac · local speech
+provider: local (falcon-h1r-7b)
+kind: pipeline
+stt: {plugin: localspeech}
+llm: {plugin: ollama, model: 'hf.co/tiiuae/Falcon-H1R-7B-GGUF:Q4_K_M', max_tokens: 1500, think: true, extra_body: {reasoning_effort: medium}}
+tts: {plugin: localspeech, voice: auto}
+turn_detection: turn-detector
+notes: 'Falcon-H1R is a reasoning model, run as shipped: it thinks before every reply (the reasoning is not spoken),
+  like Jais 3. On this Mac a first clinic reply took ~36 s; in the calls (2026-11-25) it thought for 14-20 s per turn
+  and used up its 1,500-token budget without a spoken reply (score 0; a bigger budget only makes replies slower).
+  With Ollama''s thinking switched off it still reasoned, in English, in the spoken reply (runs set aside in
+  runs_excluded), so thinking-off is not a fair setup. Q4_K_M on an M4 Pro.'

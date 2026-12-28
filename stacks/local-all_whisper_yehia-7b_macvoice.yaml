@@ -1,0 +1,14 @@
+# Yehia 7B preview (Navid AI; ALLaM 7B fine-tuned with GRPO "to be nice to talk to") as the brain, everything else
+# identical to the all-local baseline (Whisper turbo STT + macOS voices on this Mac).
+# Pull once: ollama pull hf.co/mradermacher/Yehia-7B-preview-GGUF:Q4_K_M (Apache 2.0; community quant of a gated repo)
+name: Whisper turbo (local) · Yehia 7B (local) · macOS voices
+display: Yehia 7B · ALLaM-based
+display_sub: Yehia 7B on a Mac · local speech
+provider: local (yehia-7b)
+kind: pipeline
+stt: {plugin: localspeech}
+llm: {plugin: ollama, model: 'hf.co/mradermacher/Yehia-7B-preview-GGUF:Q4_K_M', max_tokens: 220}
+tts: {plugin: localspeech, voice: auto}
+turn_detection: turn-detector
+notes: 'LLM test on local hardware: only the LLM differs from local-all_whisper_qwen3-8b_macvoice. Q4_K_M quantisation on
+  an M4 Pro. Navid AI does not say where it is based, so it is labelled by its base model (ALLaM, Saudi).'

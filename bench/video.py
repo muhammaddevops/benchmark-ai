@@ -57,16 +57,19 @@ def _envelope(ch: np.ndarray, fps: int) -> list[float]:
     return [round(float(a), 3) for a in v]
 
 
-def timeline(run_dir: Path, turns: tuple[int, int] | None = None, max_reply: float | None = None) -> dict[str, Any]:
+def timeline(run_dir: Path, turns: tuple[int, int] | None = None, max_reply: float | None = None,
+             greeting: bool = True, from_reply: bool = False) -> dict[str, Any]:
     """Speech events on the original call clock. With max_reply, an agent reply longer than that plays only its first
-    max_reply seconds (its caption still shows the whole reply and says how long it ran); response gaps stay whole."""
+    max_reply seconds (its caption still shows the whole reply and says how long it ran); response gaps stay whole.
+    greeting=False leaves out the agent's greeting; from_reply=True also starts the clip just as the caller finishes
+    their first line (its caption is already on screen), for a cut where viewers heard that line in an earlier clip."""
     m, meta, call = _load(run_dir)
     rows = m["turns"]
     if turns:
         rows = [r for r in rows if turns[0] <= r["idx"] <= turns[1]]
     caller, agent, gaps = [], [], []
     greet_on, greet_end = call.get("greeting_onset"), call.get("greeting_end")
-    if greet_on is not None and (not turns or turns[0] == 0):
+    if greeting and greet_on is not None and (not turns or turns[0] == 0):
         g_text = m["summary"].get("greeting_spoken") or ""
         agent.append({"start": greet_on, "end": greet_end or greet_on + 3, "text": g_text, "lang_ok": None,
                       "reply_lang_label": "Greeting"})
@@ -88,7 +91,9 @@ def timeline(run_dir: Path, turns: tuple[int, int] | None = None, max_reply: flo
                 e["end"] = e["start"] + max_reply
                 e["reply_lang_label"] += f" · first {max_reply:.0f} s of {full:.0f} s"
     end = max([e["end"] for e in caller + agent] + [g["end"] for g in gaps]) + 0.8
-    start = 0.0 if not turns or turns[0] == 0 else max(0.0, caller[0]["start"] - 0.8)
+    start = 0.0 if (not turns or turns[0] == 0) and greeting else max(0.0, caller[0]["start"] - 0.8)
+    if from_reply:
+        start = caller[0]["end"]
     return {"caller": caller, "agent": agent, "gaps": gaps, "start": start, "end": end, "metrics": m, "meta": meta}
 
 
@@ -139,8 +144,9 @@ def _result_card(m: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_data(run_dir: Path, turns: tuple[int, int] | None, gap: float, fps: int, label: str | None,
-               max_reply: float | None = None) -> tuple[dict[str, Any], list[Cut], np.ndarray]:
-    tl = timeline(run_dir, turns, max_reply)
+               max_reply: float | None = None, greeting: bool = True, from_reply: bool = False,
+               chips: list[str] | None = None, title: str | None = None) -> tuple[dict[str, Any], list[Cut], np.ndarray]:
+    tl = timeline(run_dir, turns, max_reply, greeting, from_reply)
     m, meta = tl["metrics"], tl["meta"]
     stack = meta.get("stack", {})
     audio = _audio(run_dir)
@@ -166,12 +172,14 @@ def build_data(run_dir: Path, turns: tuple[int, int] | None, gap: float, fps: in
     pieces = [_fade(audio[int(c.start * SAMPLE_RATE) : int(c.end * SAMPLE_RATE)]) for c in cuts]
     clip = np.concatenate(pieces) if pieces else audio[:0]
     provider = label or stack.get("display") or stack.get("name", stack.get("id", "Voice agent"))
+    extra_chips = chips
     chips = [meta.get("scenario_title") or m.get("scenario_id", ""), "Via " + meta.get("path", "LiveKit WebRTC")]
     data = {
         "provider": provider,
+        "title": title or provider,
         "agent_label": stack.get("short") or provider.split(" · ")[0],
         "agent_sub": stack.get("provider", "System under test"),
-        "chips": [c for c in chips if c],
+        "chips": [c for c in (extra_chips or chips) if c],
         "caller": [remap_ev(e) for e in tl["caller"]],
         "agent": [remap_ev(e) for e in tl["agent"]],
         "gaps": [{**remap_ev(g), "latency_ms": g["latency_ms"], "no_response": g["no_response"]} for g in tl["gaps"]],
@@ -186,10 +194,11 @@ def build_data(run_dir: Path, turns: tuple[int, int] | None, gap: float, fps: in
 
 def render(run_dir: Path, fmt: str = "landscape", turns: tuple[int, int] | None = None, gap: float = 0.8,
            fps: int = 25, end_card: float = 4.0, out: Path | None = None, label: str | None = None,
-           max_reply: float | None = None) -> Path:
+           max_reply: float | None = None, greeting: bool = True, from_reply: bool = False,
+           chips: list[str] | None = None, title: str | None = None) -> Path:
     from playwright.sync_api import sync_playwright
 
-    data, cuts, clip = build_data(run_dir, turns, gap, fps, label, max_reply)
+    data, cuts, clip = build_data(run_dir, turns, gap, fps, label, max_reply, greeting, from_reply, chips, title)
     w, h = SIZES[fmt]
     videos = run_dir / "video"
     videos.mkdir(exist_ok=True)

@@ -1,0 +1,17 @@
+# Fanar 2 27B (Qatar, QCRI/HBKU, 2026; Gemma 3 27B continually pretrained on Arabic) as the brain, everything else
+# identical to the all-local baseline (Whisper turbo STT + macOS voices on this Mac).
+# Setup: ollama pull hf.co/mradermacher/Fanar-2-27B-Instruct-i1-GGUF:i1-Q3_K_M (Apache 2.0), then re-create it as
+# fanar-2-27b-instruct:i1-q3_k_m with scripts/fix_fanar2_template.sh (its GGUF template uses {% raw %}, which Ollama rejects)
+name: Whisper turbo (local) · Fanar 2 27B (local) · macOS voices
+display: Fanar 2 27B · Qatar
+display_sub: Fanar 2 27B on a Mac · local speech
+provider: local (fanar-2-27b)
+kind: pipeline
+stt: {plugin: localspeech}
+llm: {plugin: ollama, model: 'fanar-2-27b-instruct:i1-q3_k_m', max_tokens: 220}
+tts: {plugin: localspeech, voice: auto}
+turn_detection: turn-detector
+notes: 'LLM test on local hardware: only the LLM differs from local-all_whisper_qwen3-8b_macvoice. 27B is too big for
+  Q4_K_M on a 24 GB Mac next to the speech models, so this is the i1-Q3_K_M quant (13.4 GB): a little below Q4 in
+  quality, and far slower than the vendor''s hosted Fanar. Thinking mode is optional and left off (a phone agent).
+  Uses the open weights, not the Fanar API (whose terms restrict publishing results).'

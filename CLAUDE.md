@@ -53,6 +53,8 @@ Outputs in `results/` (git-ignored): `runs/<run>/` (call.wav, metrics.json, repo
    **Comparison video**: `.venv/bin/python -m bench montage -s <a> -s <b> ... -c clinic_booking_codeswitch --format square`.
    With many systems or wordy local models, `--turns 0-0 --max-reply 6` keeps it near 4 min for 8 systems (only the
    first 6 s of each long reply plays; the caption says how long it ran; response gaps are never cut).
+   `--answers --max-reply 5` is the LinkedIn cut: the caller's first line plays once, then each system's reply to it
+   (no greetings), best first by caller score over all its calls, with "#rank" in the title.
 7. **Report back**: what X is good or bad at, with numbers (caller score, typical and slow-end response time,
    right-language rate, quality, task success) and an example turn, plus the video/chart paths.
 
@@ -105,6 +107,11 @@ Outputs in `results/` (git-ignored): `runs/<run>/` (call.wav, metrics.json, repo
   sometimes invent their own keys, which used to leave a call without quality or task scores.
 - Local Gulf models (2026-11-10): ALLaM 7B, Fanar 1 9B, Falcon-H1 7B, Falcon 3 7B run fine in Ollama; Jais 3 7B is a
   reasoning model (template always thinks; ~8-23 s per reply on the Mac); `think: true` + a big `max_tokens`.
+  Added 2026-11-25: Yehia 7B (Navid AI, an ALLaM fine-tune; community GGUF of a gated Apache-2.0 repo), Fanar 2 27B
+  (i1-Q3_K_M to fit 24 GB; its GGUF template uses `{% raw %}`, which Ollama rejects with HTTP 500, so run
+  `scripts/fix_fanar2_template.sh` once) and Falcon-H1R 7B (reasoning; with thinking switched off it reasons aloud in
+  English in the reply, so it runs with thinking on, ~36 s per reply). Jais 2 8B is gated (accept Inception's terms on
+  Hugging Face first). Check a new reasoning model's spoken replies after its first call, not just a one-line test.
   The local `qwen3:14b` judge is lenient on broken Arabic (it rated Falcon 3's garbled replies "natural"): use a
   hosted judge for anything published.
 - Ask before: running `scripts/setup_sip.py --apply`, creating accounts or agents on a provider, dialling numbers
